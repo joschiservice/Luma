@@ -6,14 +6,17 @@ const canonicalUuid =
  * Compare a key column with this instead of casting the column to text, which keeps PostgreSQL
  * off the column's index. Malformed values match nothing instead of failing the statement.
  *
- * Under row-level security a join clause reading JSON never becomes an index condition, so it
- * scans the table per row. Convert first and join the plain value: `CROSS JOIN LATERAL (SELECT
- * sqlUuid(...) AS id OFFSET 0) key LEFT JOIN t ON t.id=key.id`, or a materialized CTE's column.
- * A scalar subquery or `LATERAL (… LIMIT 1)` also works, unless the text reads a column from an
- * earlier outer join. Confirm with `EXPLAIN` as a runtime role.
+ * The result is a scalar subquery, so a correlated lookup compares the key with a plain parameter.
+ * Under row-level security PostgreSQL does not use an inline conversion as an index condition
+ * (from 17.12 even for a plain text column) and scans the table once per outer row.
+ *
+ * When the text reads a column from an earlier outer join, the subquery is not enough. Convert
+ * first and join the plain value: `CROSS JOIN LATERAL (SELECT sqlUuid(...) AS id OFFSET 0) key
+ * LEFT JOIN t ON t.id=key.id`, or a materialized CTE's column. Confirm with `EXPLAIN` as a
+ * runtime role. Subqueries are not allowed in index expressions, constraints or defaults.
  */
 export function sqlUuid(text: string): string {
-  return `CASE WHEN ${text} ~ ${canonicalUuid} THEN (${text})::uuid END`;
+  return `(SELECT ${castUuid(text)})`;
 }
 
 /**
@@ -21,5 +24,9 @@ export function sqlUuid(text: string): string {
  * for comparing a key column with `= ANY(...)`.
  */
 export function sqlUuids(textArray: string): string {
-  return `ARRAY(SELECT ${sqlUuid('value')} FROM unnest(${textArray}) value)`;
+  return `ARRAY(SELECT ${castUuid('value')} FROM unnest(${textArray}) value)`;
+}
+
+function castUuid(text: string): string {
+  return `CASE WHEN ${text} ~ ${canonicalUuid} THEN (${text})::uuid END`;
 }
