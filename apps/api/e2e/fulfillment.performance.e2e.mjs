@@ -36,7 +36,7 @@ it.skipIf(!process.env.LUMA_FULFILLMENT_BENCHMARK)(
       INSERT INTO orders_fulfillment_list(tenant_id,entity_id,connection_id,snapshot_id,order_id,kind,status,deleted,
        hold_reasons,location_id,location_name,method_type,method_name,fulfill_at,fulfill_by,estimated_delivery_at,
        last_progress_at,delivery,failure_code,tracking_numbers,units,unit,order_number,order_status,order_placed_at,
-       observed_at,source_updated_at,open,progress_at,deadline_at,carriers,shipping_stage)
+       observed_at,source_updated_at,open,progress_at,deadline_at,carriers,shipping_stage,selected)
       SELECT $1,p.entity_id,t.connection_id,p.snapshot_id,t.order_id,
        CASE WHEN e.n%4=2 THEN 'shipment' ELSE 'fulfillment_order' END,
        (ARRAY['pending','processing','shipped','completed'])[e.n%4+1],false,
@@ -47,7 +47,8 @@ it.skipIf(!process.env.LUMA_FULFILLMENT_BENCHMARK)(
        now(),now(),e.n%4<2,now()-(e.n%5000)*interval '1 minute',
        now()+CASE WHEN e.n%10=0 THEN interval '-1 day' ELSE interval '2 days' END,
        CASE WHEN e.n%4=2 THEN ARRAY[(ARRAY['DHL','UPS','Yamato'])[e.n%3+1]] ELSE '{}'::text[] END,
-       CASE WHEN e.n%4=2 THEN (ARRAY['merchant','warehouse','carrier','delivered','unknown'])[e.n%5+1] END
+       CASE WHEN e.n%4=2 THEN (ARRAY['merchant','warehouse','carrier','delivered','unknown'])[e.n%5+1] END,
+       t.selected
       FROM projected p JOIN entities e ON e.id=p.entity_id CROSS JOIN template t`,
       [f.org.id, work.ids.held, count],
     );
