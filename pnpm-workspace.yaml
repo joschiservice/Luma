@@ -72,5 +72,13 @@ catalogs:
 
 # Keep auto-installed optional framework peers on the reviewed release.
 overrides:
-  next: 16.4.2
+  next: 16.4.6
   '@tanstack/react-start': 'catalog:'
+  # Patched releases of transitive dependencies with published advisories.
+  'fast-uri@>=3.0.0 <3.1.9': 3.1.9
+  'fast-uri@>=4.0.0 <4.2.3': 4.2.4
+  'glob@>=9.0.0 <14.0.2': 14.0.7
+  'minimatch@>=7.0.0 <11.0.1': 11.0.9
+  seroval: 1.6.12
+  seroval-plugins: 1.6.12
+  'zod@>=4.0.0 <4.6.6': 4.6.7
